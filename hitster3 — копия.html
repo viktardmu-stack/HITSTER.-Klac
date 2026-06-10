@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hitster Bingo</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(45deg, #ff00ff, #00ffff);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        .card {
+            background: #2a2a2a;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            max-width: 500px;
+            width: 100%;
+            border: 3px solid #ff00ff;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 25px;
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid #000;
+        }
+
+        .cell:hover {
+            transform: scale(0.95);
+            opacity: 0.9;
+        }
+
+        .cell.marked::before,
+        .cell.marked::after {
+            content: '';
+            position: absolute;
+            width: 80%;
+            height: 4px;
+            background: #000;
+            border-radius: 2px;
+        }
+
+        .cell.marked::before {
+            transform: rotate(45deg);
+        }
+
+        .cell.marked::after {
+            transform: rotate(-45deg);
+        }
+
+        .yellow {
+            background: #fff176;
+        }
+
+        .green {
+            background: linear-gradient(135deg, #81c784, #4caf50);
+        }
+
+        .blue {
+            background: linear-gradient(135deg, #64b5f6, #2196f3);
+        }
+
+        .pink {
+            background: #e3648f;
+        }
+
+        .purple {
+            background: #ba68c8;
+        }
+
+        .title {
+            text-align: center;
+            color: #ff00ff;
+            font-size: 32px;
+            font-weight: bold;
+            letter-spacing: 3px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(255, 0, 255, 0.5);
+        }
+
+        .text-area {
+            width: 100%;
+            background: white;
+            border: none;
+            border-radius: 10px;
+            padding: 20px;
+            font-size: 24px;
+            text-align: center;
+            margin-bottom: 15px;
+            resize: none;
+            min-height: 80px;
+            font-family: Arial, sans-serif;
+        }
+
+        .text-area:focus {
+            outline: 2px solid #ff00ff;
+        }
+
+        .button {
+            width: 100%;
+            background: linear-gradient(135deg, #ff00ff, #ff1493);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 10px;
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255, 0, 255, 0.5);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <div class="grid" id="grid"></div>
+
+        <div class="title">HITSTER</div>
+
+        <textarea class="text-area" id="textArea" placeholder="Write here..."></textarea>
+
+        <button class="button" onclick="clearText()">Clear text</button>
+        <button class="button" onclick="randomizeColors()">Random colors</button>
+        <button class="button" onclick="resetCard()">Reset card</button>
+    </div>
+
+    <script>
+        const defaultColors = [
+            'yellow', 'blue', 'purple', 'green', 'blue',
+            'yellow', 'pink', 'blue', 'pink', 'yellow',
+            'green', 'purple', 'green', 'yellow', 'pink',
+            'pink', 'blue', 'purple', 'pink', 'purple',
+            'yellow', 'purple', 'green', 'blue', 'green'
+        ];
+
+        const availableColors = [
+            'yellow',
+            'blue',
+            'purple',
+            'green',
+            'pink'
+        ];
+
+        const grid = document.getElementById('grid');
+        const textArea = document.getElementById('textArea');
+
+        function saveState() {
+            const cells = document.querySelectorAll('.cell');
+
+            const state = {
+                colors: [],
+                marked: [],
+                text: textArea.value
+            };
+
+            cells.forEach(cell => {
+                const color = availableColors.find(c =>
+                    cell.classList.contains(c)
+                );
+
+                state.colors.push(color);
+                state.marked.push(cell.classList.contains('marked'));
+            });
+
+            localStorage.setItem(
+                'hitsterBingoState',
+                JSON.stringify(state)
+            );
+        }
+
+        function createGrid(colors, marked = []) {
+            grid.innerHTML = '';
+
+            colors.forEach((color, index) => {
+                const cell = document.createElement('div');
+                cell.className = `cell ${color}`;
+
+                if (marked[index]) {
+                    cell.classList.add('marked');
+                }
+
+                cell.addEventListener('click', function () {
+                    this.classList.toggle('marked');
+                    saveState();
+                });
+
+                grid.appendChild(cell);
+            });
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('hitsterBingoState');
+
+            if (!saved) {
+                createGrid(defaultColors);
+                return;
+            }
+
+            try {
+                const state = JSON.parse(saved);
+
+                createGrid(
+                    state.colors || defaultColors,
+                    state.marked || []
+                );
+
+                textArea.value = state.text || '';
+            } catch {
+                createGrid(defaultColors);
+            }
+        }
+
+        function clearText() {
+            textArea.value = '';
+            saveState();
+        }
+
+        function randomizeColors() {
+            const cells = document.querySelectorAll('.cell');
+
+            cells.forEach(cell => {
+                const marked = cell.classList.contains('marked');
+
+                const randomColor =
+                    availableColors[
+                        Math.floor(
+                            Math.random() * availableColors.length
+                        )
+                    ];
+
+                cell.className = `cell ${randomColor}`;
+
+                if (marked) {
+                    cell.classList.add('marked');
+                }
+            });
+
+            saveState();
+        }
+
+        function resetCard() {
+            if (!confirm('Reset the entire card?')) {
+                return;
+            }
+
+            localStorage.removeItem('hitsterBingoState');
+
+            textArea.value = '';
+
+            createGrid(defaultColors);
+
+            saveState();
+        }
+
+        textArea.addEventListener('input', saveState);
+
+        loadState();
+    </script>
+</body>
+
+</html>
